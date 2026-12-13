@@ -1,0 +1,13 @@
+{
+    "name": "djbarnes/backbonedemo",
+    "description": "A small Backbone.js tutorial app with a Slim PHP REST server side",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "slim/psr7": "^1",
+        "slim/slim": "^4"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
