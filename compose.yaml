@@ -1,0 +1,70 @@
+# Backbone Demo: nginx ("web") serving the page and passing /api/ to
+# PHP-FPM ("app", the Slim API), with the SQLite database in the "data" volume.
+#
+#   docker compose up -d --build     ->  http://127.0.0.1:${WEB_PORT:-8015}
+#
+# Settings come from .env (see .env.docker.example).
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+# app and scheduler run the same image. Both have the build settings, so
+# "docker compose up --build" builds it on a fresh machine instead of
+# trying to download an image called backbonedemo-app.
+x-php: &php
+  <<: *hardening
+  image: backbonedemo-app
+  build:
+    context: .
+    target: app
+  environment:
+    BACKBONEDEMO_DEMO_PASSWORD: ${BACKBONEDEMO_DEMO_PASSWORD:-password}
+    BACKBONEDEMO_NIGHTLY_RESET: ${BACKBONEDEMO_NIGHTLY_RESET:-false}
+  volumes:
+    - data:/data
+  # PHP keeps its login sessions in /tmp.
+  tmpfs:
+    - /tmp
+
+services:
+  app:
+    <<: *php
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # The nightly reset, when BACKBONEDEMO_NIGHTLY_RESET=true.
+  scheduler:
+    <<: *php
+    command: ["php", "api/scheduler.php"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    <<: *hardening
+    build:
+      context: .
+      target: web
+    image: backbonedemo-web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8015}:80"
+    # nginx needs these to start as root and switch to its worker user.
+    cap_add: [CHOWN, SETUID, SETGID]
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  data:
