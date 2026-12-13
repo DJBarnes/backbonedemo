@@ -24,4 +24,8 @@ function getConnection() {
 
 function loadStartingData(PDO $dbh) {
   $dbh -> exec(file_get_contents(__DIR__ . '/backbonedemo.sql'));
+  // The demo user's password, hashed (see BACKBONEDEMO_DEMO_PASSWORD).
+  $password = getenv('BACKBONEDEMO_DEMO_PASSWORD') ?: 'password';
+  $stmt = $dbh -> prepare('INSERT INTO users (username, password) VALUES (:username, :password)');
+  $stmt -> execute(array('username' => 'admin', 'password' => password_hash($password, PASSWORD_DEFAULT)));
 }

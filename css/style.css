@@ -165,3 +165,9 @@ img.backbone {
   width: 80px;
   height: 80px;
 }
+
+.logout {
+  display: block;
+  cursor: pointer;
+  text-decoration: underline;
+}

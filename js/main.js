@@ -12,40 +12,74 @@ var AppRouter = Backbone.Router.extend({
 
   routes : {
     "" : "list",
-    "items/:id" : "itemDetails"
+    "items/:id" : "itemDetails",
+    "login" : "login"
   },
 
   list : function() {
-    //debugger;
-    if (app.detailView) {
-      $('#detailView').slideToggle(500, function() {
-        app.detailView.close();
-        app.detailView = null;
-      });
-    } else {
-      this.showHeader();
-      this.getData(function() {
-        $('#content').empty();
-        app.showView('#content', new ItemListView({
-          model : app.itemCollection
-        }));
-      });
-    }
+    this.authenticated(function() {
+      if (app.detailView) {
+        $('#detailView').slideToggle(500, function() {
+          app.detailView.close();
+          app.detailView = null;
+        });
+      } else {
+        app.showHeader();
+        app.getData(function() {
+          $('#content').empty();
+          app.showView('#content', new ItemListView({
+            model : app.itemCollection
+          }));
+        });
+      }
+    });
   },
 
   itemDetails : function(id) {
-    this.showHeader();
-    this.getData(function() {
-      if (!app.currentView) {
-        app.showView('#content', new ItemListView({
-          model : app.itemCollection
+    this.authenticated(function() {
+      app.showHeader();
+      app.getData(function() {
+        if (!(app.currentView instanceof ItemListView)) {
+          app.showView('#content', new ItemListView({
+            model : app.itemCollection
+          }));
+        }
+        var item = app.itemCollection.get(id);
+        app.toggleView(('#itemrow' + id), new ItemDetailsView({
+          model : item
         }));
+      });
+    });
+  },
+
+  login : function() {
+    this.showHeader();
+    $('#content').empty();
+    this.showView('#content', new LoginView());
+  },
+
+  //Ask the server whether we're logged in (once), and show the login form if not.
+  authenticated : function(callback) {
+    if (app.user) {
+      callback.call();
+      return;
+    }
+    $.getJSON('api/session/').done(function(data) {
+      if (data.loggedIn) {
+        app.user = data.username;
+        callback.call();
+      } else {
+        app.navigate('login', true);
       }
-      var item = app.itemCollection.get(id);
-      app.toggleView(('#itemrow' + id), new ItemDetailsView({
-        model : item
-      }));
-      console.log('ready');
+    });
+  },
+
+  logout : function() {
+    $.ajax({url : 'api/logout/', type : 'POST'}).always(function() {
+      app.user = null;
+      app.itemCollection = null;
+      app.detailView = null;
+      app.navigate('login', true);
     });
   },
 
@@ -99,7 +133,15 @@ var AppRouter = Backbone.Router.extend({
   }
 });
 
-tpl.loadTemplates(['pageHeader', 'pageFooter', 'itemListItem', 'itemDetails'], function() {
+//If the server says the login has run out, go back to the login form.
+$(document).ajaxError(function(event, xhr) {
+  if (xhr.status === 401 && window.app) {
+    app.user = null;
+    app.navigate('login', true);
+  }
+});
+
+tpl.loadTemplates(['pageHeader', 'pageFooter', 'itemListItem', 'itemDetails', 'login'], function() {
   window.app = new AppRouter();
   Backbone.history.start();
 });

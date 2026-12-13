@@ -16,3 +16,16 @@ INSERT INTO item (id, name, description, quantity) VALUES
 (5, 'Paper Clips', 'Office Max Paper Clips', 56),
 (6, 'Staples', 'Stanley Staples', 78),
 (7, 'Post-it', 'Post-it notes colored', 9);
+
+DROP TABLE IF EXISTS users;
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username VARCHAR(20) NOT NULL UNIQUE COLLATE NOCASE,
+  password VARCHAR(255) NOT NULL
+);
+
+DROP TABLE IF EXISTS login_attempt;
+CREATE TABLE login_attempt (
+  attempt_key VARCHAR(100) NOT NULL,
+  attempted_at INTEGER NOT NULL
+);

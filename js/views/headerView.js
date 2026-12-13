@@ -10,10 +10,15 @@ window.HeaderView = Backbone.View.extend({
   },
   
   events : {
-    'click .mainImage' : 'navigateToMain'
+    'click .mainImage' : 'navigateToMain',
+    'click .logout' : 'logout'
   },
   
   navigateToMain : function() {
     app.navigate('',true);
+  },
+
+  logout : function() {
+    app.logout();
   }
 });
